@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getStatus, saveOps } from './lib/api.ts'
+import { saveOps } from './lib/api.ts'
 import { loadData, STORES, type Data, type Op, type Row, type StoreName } from './lib/store.ts'
 import type { Item } from './lib/types.ts'
 
@@ -9,8 +9,6 @@ interface Wardrobe extends Data {
   ready: boolean
   /** Set when the closet could not be loaded. */
   loadError: string
-  /** Try-on is hidden until a Gemini key is configured. */
-  tryOnEnabled: boolean
   byId: Map<string, Item>
   /** Persist, then update the screen. Resolves false (with a toast) if storage fails. */
   commit: (ops: Op[]) => Promise<boolean>
@@ -20,14 +18,13 @@ interface Wardrobe extends Data {
 
 const Ctx = createContext<Wardrobe | null>(null)
 export const useWardrobe = () => useContext(Ctx)!
-const EMPTY: Data = { items: [], saved: [], trips: [], bodies: [], tryons: [] }
+const EMPTY: Data = { items: [], saved: [], trips: [] }
 export const newId = () => crypto.randomUUID()
 
 export function WardrobeProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY)
   const [ready, setReady] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [tryOnEnabled, setTryOnEnabled] = useState(false)
   const [current, setCurrent] = useState<Toast | null>(null)
   const n = useRef(0)
   const slot = useRef<HTMLDivElement>(null)
@@ -47,7 +44,6 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
       .then((d) => setData(Object.fromEntries(STORES.map((s) => [s, [...d[s]].sort((a, b) => b.createdAt - a.createdAt)])) as unknown as Data))
       .catch((e: Error) => setLoadError(e.message))
       .finally(() => setReady(true))
-    getStatus().then((s) => setTryOnEnabled(s.tryOn)).catch(() => {})
   }, [])
 
   const commit = useCallback(async (ops: Op[]) => {
@@ -91,7 +87,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   const byId = useMemo(() => new Map(data.items.map((i) => [i.id, i])), [data.items])
 
   return (
-    <Ctx.Provider value={{ ...data, ready, loadError, tryOnEnabled, byId, commit, removeItem, toast }}>
+    <Ctx.Provider value={{ ...data, ready, loadError, byId, commit, removeItem, toast }}>
       {children}
       <div className="toast-slot" role="status" popover="manual" ref={slot}>
         {current && (

@@ -4,8 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { createApp } from './app.ts'
 import { Storage } from './storage.ts'
 
-try { process.loadEnvFile() } catch { /* no .env file: fine */ }
-
 const port = Number(process.env.PORT) || 5180
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const app = createApp(new Storage(path.join(root, 'photos')))

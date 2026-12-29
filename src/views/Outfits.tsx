@@ -1,21 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bookmark, Briefcase, Coffee, Heart, Lock, LockOpen, Shuffle, Snowflake, UserRound, X } from 'lucide-react'
+import { Bookmark, Briefcase, Coffee, Heart, Lock, LockOpen, Shuffle, Snowflake, X } from 'lucide-react'
 import { generateOutfits, missingFor } from '../lib/outfits.ts'
 import { CATEGORIES, OCCASIONS, type Occasion, type Outfit } from '../lib/types.ts'
 import { newId, useWardrobe } from '../state.tsx'
 import { cap, Collage, Dialog, Empty, Picture, sortPieces } from '../components/ui.tsx'
-import { TryOnDialog } from '../components/TryOn.tsx'
 import type { Tab } from '../App.tsx'
 
 const ICONS = { Work: Briefcase, Hangout: Coffee, Date: Heart, 'Cold Weather': Snowflake }
 
 export function Outfits({ anchorId, setAnchorId, go }: { anchorId: string | null; setAnchorId: (id: string | null) => void; go: (t: Tab) => void }) {
-  const { items, byId, saved, commit, toast, tryOnEnabled } = useWardrobe()
+  const { items, byId, saved, commit, toast } = useWardrobe()
   const [occasion, setOccasion] = useState<Occasion>('Work')
   const [outfits, setOutfits] = useState<Outfit[]>([])
   const [round, setRound] = useState(0)
   const [picking, setPicking] = useState(false)
-  const [trying, setTrying] = useState<Outfit | null>(null)
   const seen = useRef(new Set<string>())
   const anchor = anchorId ? byId.get(anchorId) : undefined
 
@@ -77,8 +75,7 @@ export function Outfits({ anchorId, setAnchorId, go }: { anchorId: string | null
                 }} />
                 <p className="pieces">{pieces.map((i) => i.name).join(', ')}</p>
                 <div className="row">
-                  {tryOnEnabled && <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>}
-                  <button className={`btn ghost ${tryOnEnabled ? '' : 'grow'}`} aria-pressed={isSaved} onClick={() => toggleSave(o)}><Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
+                  <button className="btn ghost grow" aria-pressed={isSaved} onClick={() => toggleSave(o)}><Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
                 </div>
               </article>
             )
@@ -99,7 +96,6 @@ export function Outfits({ anchorId, setAnchorId, go }: { anchorId: string | null
           })}
         </Dialog>
       )}
-      {trying && <TryOnDialog outfit={trying} onClose={() => setTrying(null)} />}
     </>
   )
 }

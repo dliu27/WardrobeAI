@@ -43,6 +43,9 @@ export function Collage({ items, action }: { items: Item[]; action?: (item: Item
   )
 }
 
+const ONE: Record<Tags['category'], string> = { tops: 'top', bottoms: 'bottoms', dresses: 'dress', outerwear: 'jacket', shoes: 'shoes', accessories: 'accessory' }
+export const defaultName = (t: Tags) => `${cap(t.color)} ${ONE[t.category]}`
+
 export function TagFields({ value, onChange }: { value: Tags; onChange: (t: Tags) => void }) {
   const select = <K extends 'category' | 'color' | 'vibe' | 'warmth'>(k: K, options: readonly Tags[K][]) => (
     <label>{cap(k)}
@@ -53,7 +56,7 @@ export function TagFields({ value, onChange }: { value: Tags; onChange: (t: Tags
   )
   return (
     <div className="tag-fields">
-      <label className="full">Name<input value={value.name} maxLength={60} placeholder="e.g. Navy linen shirt" onChange={(e) => onChange({ ...value, name: e.target.value })} /></label>
+      <label className="full">Name<input value={value.name} maxLength={60} placeholder={defaultName(value)} onChange={(e) => onChange({ ...value, name: e.target.value })} /></label>
       {select('category', CATEGORIES)}{select('color', COLORS)}{select('vibe', VIBES)}{select('warmth', WARMTHS)}
     </div>
   )

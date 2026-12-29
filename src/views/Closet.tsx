@@ -71,7 +71,7 @@ export function Closet({ onStyle }: { onStyle: (id: string) => void }) {
 
       {items.length === 0 ? (
         <Empty title="Nothing hanging here yet" action={<>{uploadBtn}<button className="btn ghost" onClick={() => void commit(sampleCloset().reverse().map((put) => ({ store: 'items', put })))}>Try a sample closet</button></>}>
-          Add photos of your clothes. One photo can hold several pieces; each gets its own card and tags.
+          Add photos of your clothes. Use one photo per piece, then tag each with a category, color, vibe and warmth.
         </Empty>
       ) : (
         <>

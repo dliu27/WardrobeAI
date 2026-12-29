@@ -1,8 +1,5 @@
 import { COLOR_HEX, type Color } from './types.ts'
 
-export interface Photo { image: string; width: number; height: number }
-export interface Box { left: number; top: number; right: number; bottom: number }
-
 const load = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
@@ -11,50 +8,27 @@ const load = (src: string) =>
     img.src = src
   })
 
-function draw(img: HTMLImageElement, maxEdge: number, box: Box, quality = 0.88): Photo {
-  const w = box.right - box.left, h = box.bottom - box.top
-  const scale = Math.min(1, maxEdge / Math.max(w, h))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(w * scale))
-  canvas.height = Math.max(1, Math.round(h * scale))
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(img, box.left, box.top, w, h, 0, 0, canvas.width, canvas.height)
-  return { image: canvas.toDataURL('image/jpeg', quality), width: canvas.width, height: canvas.height }
-}
-const full = (img: HTMLImageElement): Box => ({ left: 0, top: 0, right: img.naturalWidth || 600, bottom: img.naturalHeight || 600 })
-
-/** Shrink an upload. 1456px keeps it under Claude's resize limit, so returned boxes match. */
-export async function readPhoto(file: File, maxEdge = 1456): Promise<Photo> {
+/** Shrink an upload to a JPEG data URL. */
+export async function readPhoto(file: File, maxEdge = 1200): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
     const img = await load(url)
-    return draw(img, maxEdge, full(img))
+    const w = img.naturalWidth || 600, h = img.naturalHeight || 600
+    const scale = Math.min(1, maxEdge / Math.max(w, h))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(w * scale))
+    canvas.height = Math.max(1, Math.round(h * scale))
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.88)
   } finally {
     URL.revokeObjectURL(url)
   }
 }
 
-export async function toJpeg(src: string, maxEdge = 1024): Promise<string> {
-  const img = await load(src)
-  return draw(img, maxEdge, full(img)).image
-}
-
-/** Clamp a box to the image and pad it slightly; null when it is unusable. */
-export function safeBox(box: Box, width: number, height: number): Box | null {
-  const padX = (box.right - box.left) * 0.04, padY = (box.bottom - box.top) * 0.04
-  const b = { left: Math.max(0, box.left - padX), top: Math.max(0, box.top - padY), right: Math.min(width, box.right + padX), bottom: Math.min(height, box.bottom + padY) }
-  return b.right - b.left >= 24 && b.bottom - b.top >= 24 ? b : null
-}
-
-export async function crop(photo: Photo, box: Box): Promise<string> {
-  const safe = safeBox(box, photo.width, photo.height)
-  if (!safe) return photo.image
-  return draw(await load(photo.image), 900, safe).image
-}
-
-/** Nearest named color for the middle of a photo. Used when AI tagging is unavailable. */
+/** Nearest named color for the middle of a photo, as a starting tag. */
 export function nearestColor(r: number, g: number, b: number): Color {
   let best: Color = 'grey', min = Infinity
   for (const [name, hex] of Object.entries(COLOR_HEX) as [Color, string][]) {

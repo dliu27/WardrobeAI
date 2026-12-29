@@ -40,16 +40,6 @@ export interface Trip {
   packedIds: string[]
   createdAt: number
 }
-export interface BodyPhoto {
-  id: string
-  image: string
-  createdAt: number
-}
-export interface TryOn {
-  id: string // `${bodyId}:${outfit key}`
-  image: string
-  createdAt: number
-}
 
 export const COLOR_HEX: Record<Color, string> = {
   black: '#1d1d20', white: '#fbfbf8', grey: '#9a9ea3', navy: '#22304f', beige: '#d9c7a7', brown: '#7a5236', blue: '#4d83c4',

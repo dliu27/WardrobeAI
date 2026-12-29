@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Luggage, Plus, Trash2, UserRound } from 'lucide-react'
-import { CATEGORIES, type SavedOutfit, type Trip } from '../lib/types.ts'
+import { Check, Luggage, Plus, Trash2 } from 'lucide-react'
+import { CATEGORIES, type Trip } from '../lib/types.ts'
 import { newId, useWardrobe } from '../state.tsx'
 import { cap, Collage, Dialog, Empty, Picture } from '../components/ui.tsx'
-import { TryOnDialog } from '../components/TryOn.tsx'
 import type { Tab } from '../App.tsx'
 
 export function Saved({ go }: { go: (t: Tab) => void }) {
-  const { saved, trips, byId, commit, toast, tryOnEnabled } = useWardrobe()
-  const [trying, setTrying] = useState<SavedOutfit | null>(null)
+  const { saved, trips, byId, commit, toast } = useWardrobe()
   const [openTrip, setOpenTrip] = useState<string | null>(null)
   const [name, setName] = useState('')
   const trip = trips.find((t) => t.id === openTrip)
@@ -45,14 +43,12 @@ export function Saved({ go }: { go: (t: Tab) => void }) {
               <Collage items={o.itemIds.flatMap((id) => byId.get(id) ?? [])} />
               <input className="rename" key={o.name} aria-label="Outfit name" maxLength={60} defaultValue={o.name} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} onBlur={(e) => { const v = e.target.value.trim(); if (!v) e.target.value = o.name; else if (v !== o.name) void commit([{ store: 'saved', put: { ...o, name: v } }]) }} />
               <div className="row">
-                {tryOnEnabled && <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>}
-                <button className={`btn ghost ${tryOnEnabled ? '' : 'grow'}`} aria-label={`Delete ${o.name}`} onClick={() => void commit([{ store: 'saved', del: o.id }]).then((ok) => ok && toast(`Deleted ${o.name}`, () => void commit([{ store: 'saved', put: o }])))}><Trash2 size={17} />{!tryOnEnabled && ' Delete'}</button>
+                <button className="btn ghost grow" aria-label={`Delete ${o.name}`} onClick={() => void commit([{ store: 'saved', del: o.id }]).then((ok) => ok && toast(`Deleted ${o.name}`, () => void commit([{ store: 'saved', put: o }])))}><Trash2 size={17} /> Delete</button>
               </div>
             </article>
           ))}
         </div>
       )}
-      {trying && <TryOnDialog outfit={trying} onClose={() => setTrying(null)} />}
       {trip && <TripDialog trip={trip} onClose={() => setOpenTrip(null)} />}
     </>
   )

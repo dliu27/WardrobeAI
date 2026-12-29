@@ -1,12 +1,12 @@
 import { openDB } from 'idb'
 import { getData, saveOps } from './api.ts'
-import type { BodyPhoto, Item, SavedOutfit, Trip, TryOn } from './types.ts'
+import type { Item, SavedOutfit, Trip } from './types.ts'
 
-export interface Data { items: Item[]; saved: SavedOutfit[]; trips: Trip[]; bodies: BodyPhoto[]; tryons: TryOn[] }
+export interface Data { items: Item[]; saved: SavedOutfit[]; trips: Trip[] }
 export type StoreName = keyof Data
 export type Row<S extends StoreName = StoreName> = Data[S][number]
 export interface Op { store: StoreName; put?: Row; del?: string }
-export const STORES = ['items', 'saved', 'trips', 'bodies', 'tryons'] as const satisfies readonly StoreName[]
+export const STORES = ['items', 'saved', 'trips'] as const satisfies readonly StoreName[]
 
 const OLD_DB = 'wardrobe-ai'
 
@@ -24,8 +24,10 @@ async function importFromBrowser(current: Data): Promise<boolean> {
       moved = true
     }
   }
+  // Full-body photos from the removed try-on feature have no home here, so leave them alone.
+  const keep = db.objectStoreNames.contains('bodies') && (await db.count('bodies')) > 0
   db.close()
-  indexedDB.deleteDatabase(OLD_DB)
+  if (!keep) indexedDB.deleteDatabase(OLD_DB)
   return moved
 }
 
