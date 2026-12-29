@@ -1,3 +1,4 @@
+import type { Data, Op } from './store.ts'
 import type { Tags } from './types.ts'
 import type { Box } from './images.ts'
 
@@ -16,3 +17,5 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const getStatus = () => call<{ tryOn: boolean }>('/api/status')
 export const tagPhoto = (p: { image: string; width: number; height: number }) => call<{ items: (Tags & { box: Box })[] }>('/api/tag', p)
 export const tryOn = (body: { person: string; garments: { image: string; label: string }[]; confirmedAdult: boolean }) => call<{ image: string }>('/api/try-on', body)
+export const getData = () => call<Data>('/api/data')
+export const saveOps = (ops: Op[]) => call<Op[]>('/api/data', ops)

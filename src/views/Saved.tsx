@@ -7,7 +7,7 @@ import { TryOnDialog } from '../components/TryOn.tsx'
 import type { Tab } from '../App.tsx'
 
 export function Saved({ go }: { go: (t: Tab) => void }) {
-  const { saved, trips, byId, commit, toast } = useWardrobe()
+  const { saved, trips, byId, commit, toast, tryOnEnabled } = useWardrobe()
   const [trying, setTrying] = useState<SavedOutfit | null>(null)
   const [openTrip, setOpenTrip] = useState<string | null>(null)
   const [name, setName] = useState('')
@@ -45,8 +45,8 @@ export function Saved({ go }: { go: (t: Tab) => void }) {
               <Collage items={o.itemIds.flatMap((id) => byId.get(id) ?? [])} />
               <input className="rename" key={o.name} aria-label="Outfit name" maxLength={60} defaultValue={o.name} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} onBlur={(e) => { const v = e.target.value.trim(); if (!v) e.target.value = o.name; else if (v !== o.name) void commit([{ store: 'saved', put: { ...o, name: v } }]) }} />
               <div className="row">
-                <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>
-                <button className="btn ghost" aria-label={`Delete ${o.name}`} onClick={() => void commit([{ store: 'saved', del: o.id }]).then((ok) => ok && toast(`Deleted ${o.name}`, () => void commit([{ store: 'saved', put: o }])))}><Trash2 size={17} /></button>
+                {tryOnEnabled && <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>}
+                <button className={`btn ghost ${tryOnEnabled ? '' : 'grow'}`} aria-label={`Delete ${o.name}`} onClick={() => void commit([{ store: 'saved', del: o.id }]).then((ok) => ok && toast(`Deleted ${o.name}`, () => void commit([{ store: 'saved', put: o }])))}><Trash2 size={17} />{!tryOnEnabled && ' Delete'}</button>
               </div>
             </article>
           ))}

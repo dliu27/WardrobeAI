@@ -73,7 +73,7 @@ export function TryOnDialog({ outfit, onClose }: { outfit: Outfit; onClose: () =
           {error && <p className="notice bad" role="alert">{error}</p>}
           <button className="btn" disabled={!body || busy || !connected} onClick={generate}>{result ? <><RefreshCw size={17} /> Make another version</> : <><Sparkles size={17} /> Generate try-on</>}</button>
           {result && <a className="btn ghost" href={result.image} download="wardrobe-try-on.png"><Download size={17} /> Download</a>}
-          <p className="hint">Photos are saved in this browser. Generating sends your photo and these pieces to Google Gemini. The result is an AI preview, so fit may differ.</p>
+          <p className="hint">Photos are saved in this project’s photos folder. Generating sends your photo and these pieces to Google Gemini. The result is an AI preview, so fit may differ.</p>
         </div>
       </div>
     </Dialog>

@@ -19,7 +19,7 @@ export interface Tags {
 }
 export interface Item extends Tags {
   id: string
-  image: string // data URL
+  image: string // /photos/ URL once stored, a data URL before that
   createdAt: number
   sample?: boolean
 }

@@ -1,13 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { getAll, STORES, write, type Row, type StoreName } from './lib/store.ts'
+import { getStatus, saveOps } from './lib/api.ts'
+import { loadData, STORES, type Data, type Op, type Row, type StoreName } from './lib/store.ts'
 import type { Item } from './lib/types.ts'
 
-type Data = { [S in StoreName]: Row<S>[] }
-type Op = { store: StoreName; put?: Row<StoreName>; del?: string }
 interface Toast { id: number; text: string; undo?: () => void }
 
 interface Wardrobe extends Data {
   ready: boolean
+  /** Set when the closet could not be loaded. */
+  loadError: string
+  /** Try-on is hidden until a Gemini key is configured. */
+  tryOnEnabled: boolean
   byId: Map<string, Item>
   /** Persist, then update the screen. Resolves false (with a toast) if storage fails. */
   commit: (ops: Op[]) => Promise<boolean>
@@ -23,6 +26,8 @@ export const newId = () => crypto.randomUUID()
 export function WardrobeProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Data>(EMPTY)
   const [ready, setReady] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [tryOnEnabled, setTryOnEnabled] = useState(false)
   const [current, setCurrent] = useState<Toast | null>(null)
   const n = useRef(0)
   const slot = useRef<HTMLDivElement>(null)
@@ -38,25 +43,24 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   }, [current])
 
   useEffect(() => {
-    Promise.all(STORES.map((s) => getAll(s)))
-      .then((all) => {
-        const next = Object.fromEntries(STORES.map((s, i) => [s, [...all[i]].sort((a, b) => b.createdAt - a.createdAt)])) as unknown as Data
-        setData(next)
-      })
-      .catch(() => toast('This browser is blocking storage, so changes will not be saved.'))
+    loadData()
+      .then((d) => setData(Object.fromEntries(STORES.map((s) => [s, [...d[s]].sort((a, b) => b.createdAt - a.createdAt)])) as unknown as Data))
+      .catch((e: Error) => setLoadError(e.message))
       .finally(() => setReady(true))
-  }, [toast])
+    getStatus().then((s) => setTryOnEnabled(s.tryOn)).catch(() => {})
+  }, [])
 
   const commit = useCallback(async (ops: Op[]) => {
+    let stored: Op[]
     try {
-      await write(ops)
-    } catch {
-      toast('Could not save. Your browser storage may be full.')
+      stored = await saveOps(ops)
+    } catch (e) {
+      toast(`Not saved. ${(e as Error).message}`)
       return false
     }
     setData((d) => {
       const next = { ...d } as Record<StoreName, Row<StoreName>[]>
-      for (const { store, put, del } of ops) {
+      for (const { store, put, del } of stored) {
         if (put) next[store] = next[store].some((r) => r.id === put.id) ? next[store].map((r) => (r.id === put.id ? put : r)) : [put, ...next[store]]
         if (del) next[store] = next[store].filter((r) => r.id !== del)
       }
@@ -87,7 +91,7 @@ export function WardrobeProvider({ children }: { children: ReactNode }) {
   const byId = useMemo(() => new Map(data.items.map((i) => [i.id, i])), [data.items])
 
   return (
-    <Ctx.Provider value={{ ...data, ready, byId, commit, removeItem, toast }}>
+    <Ctx.Provider value={{ ...data, ready, loadError, tryOnEnabled, byId, commit, removeItem, toast }}>
       {children}
       <div className="toast-slot" role="status" popover="manual" ref={slot}>
         {current && (

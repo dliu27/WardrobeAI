@@ -51,6 +51,7 @@ export async function tagPhoto(mediaType: 'image/jpeg' | 'image/png' | 'image/we
 export function taggingError(err: unknown): { status: number; message: string } {
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.CredentialsError || (err instanceof Error && /authentication method|api.?key|credential/i.test(err.message)))
     return { status: 503, message: 'AI tagging is not connected yet. See Setup in the README.' }
+  if (err instanceof Anthropic.APIError && /usage limits/i.test(err.message)) return { status: 429, message: 'You reached your Claude spend limit. Raise it in the Claude Console.' }
   if (err instanceof Anthropic.RateLimitError) return { status: 429, message: 'Claude is rate limiting requests. Try again in a minute.' }
   if (err instanceof Anthropic.APIConnectionError) return { status: 502, message: 'Could not reach Claude. Check your connection.' }
   if (err instanceof Anthropic.APIError) return { status: 502, message: /credit balance/i.test(err.message) ? 'Your Anthropic account is out of credits.' : 'Claude could not tag this photo.' }

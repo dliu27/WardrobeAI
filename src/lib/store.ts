@@ -1,33 +1,38 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB } from 'idb'
+import { getData, saveOps } from './api.ts'
 import type { BodyPhoto, Item, SavedOutfit, Trip, TryOn } from './types.ts'
 
-interface Schema extends DBSchema {
-  items: { key: string; value: Item }
-  saved: { key: string; value: SavedOutfit }
-  trips: { key: string; value: Trip }
-  bodies: { key: string; value: BodyPhoto }
-  tryons: { key: string; value: TryOn }
-}
-export const STORES = ['items', 'saved', 'trips', 'bodies', 'tryons'] as const
-export type StoreName = (typeof STORES)[number]
-export type Row<S extends StoreName> = Schema[S]['value']
+export interface Data { items: Item[]; saved: SavedOutfit[]; trips: Trip[]; bodies: BodyPhoto[]; tryons: TryOn[] }
+export type StoreName = keyof Data
+export type Row<S extends StoreName = StoreName> = Data[S][number]
+export interface Op { store: StoreName; put?: Row; del?: string }
+export const STORES = ['items', 'saved', 'trips', 'bodies', 'tryons'] as const satisfies readonly StoreName[]
 
-let db: Promise<IDBPDatabase<Schema>> | undefined
-const open = () =>
-  (db ??= openDB<Schema>('wardrobe-ai', 1, {
-    upgrade(d) { for (const s of STORES) d.createObjectStore(s, { keyPath: 'id' }) },
-  }))
+const OLD_DB = 'wardrobe-ai'
 
-export const getAll = async <S extends StoreName>(store: S): Promise<Row<S>[]> => (await (await open()).getAll(store)) as Row<S>[]
-
-/** Apply several writes in one transaction: all land, or none do. */
-export async function write(ops: { store: StoreName; put?: Row<StoreName>; del?: string }[]) {
-  if (!ops.length) return
-  const tx = (await open()).transaction([...new Set(ops.map((o) => o.store))], 'readwrite')
-  for (const op of ops) {
-    const s = tx.objectStore(op.store)
-    if (op.put) void s.put(op.put as never)
-    if (op.del) void s.delete(op.del)
+/** The first version kept everything in the browser. Move that into the photos folder once. */
+async function importFromBrowser(current: Data): Promise<boolean> {
+  if (!(await indexedDB.databases()).some((d) => d.name === OLD_DB)) return false
+  const db = await openDB(OLD_DB)
+  let moved = false
+  for (const store of STORES) {
+    if (!db.objectStoreNames.contains(store)) continue
+    const have = new Set(current[store].map((r) => r.id))
+    for (const put of (await db.getAll(store)) as Row[]) {
+      if (!have.has(put.id)) await saveOps([{ store, put }]) // one per request keeps uploads small
+      await db.delete(store, put.id) // only after the server has it on disk
+      moved = true
+    }
   }
-  await tx.done
+  db.close()
+  indexedDB.deleteDatabase(OLD_DB)
+  return moved
 }
+
+let loading: Promise<Data> | undefined
+/** Shared by concurrent callers so the import never runs twice at once. */
+export const loadData = () =>
+  (loading ??= (async () => {
+    const data = await getData()
+    return (await importFromBrowser(data)) ? getData() : data
+  })().finally(() => { loading = undefined }))

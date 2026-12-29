@@ -10,7 +10,7 @@ import type { Tab } from '../App.tsx'
 const ICONS = { Work: Briefcase, Hangout: Coffee, Date: Heart, 'Cold Weather': Snowflake }
 
 export function Outfits({ anchorId, setAnchorId, go }: { anchorId: string | null; setAnchorId: (id: string | null) => void; go: (t: Tab) => void }) {
-  const { items, byId, saved, commit, toast } = useWardrobe()
+  const { items, byId, saved, commit, toast, tryOnEnabled } = useWardrobe()
   const [occasion, setOccasion] = useState<Occasion>('Work')
   const [outfits, setOutfits] = useState<Outfit[]>([])
   const [round, setRound] = useState(0)
@@ -77,8 +77,8 @@ export function Outfits({ anchorId, setAnchorId, go }: { anchorId: string | null
                 }} />
                 <p className="pieces">{pieces.map((i) => i.name).join(', ')}</p>
                 <div className="row">
-                  <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>
-                  <button className="btn ghost" aria-pressed={isSaved} onClick={() => toggleSave(o)}><Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
+                  {tryOnEnabled && <button className="btn grow" onClick={() => setTrying(o)}><UserRound size={17} /> Try on</button>}
+                  <button className={`btn ghost ${tryOnEnabled ? '' : 'grow'}`} aria-pressed={isSaved} onClick={() => toggleSave(o)}><Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} /> {isSaved ? 'Saved' : 'Save'}</button>
                 </div>
               </article>
             )

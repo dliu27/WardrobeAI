@@ -16,7 +16,7 @@ export type Tab = (typeof TABS)[number]['id']
 const fromHash = (): Tab => TABS.find((t) => t.id === location.hash.slice(1))?.id ?? 'closet'
 
 export function App() {
-  const { ready } = useWardrobe()
+  const { ready, loadError } = useWardrobe()
   const [tab, setTab] = useState<Tab>(fromHash)
   const [anchorId, setAnchorId] = useState<string | null>(null)
 
@@ -41,7 +41,8 @@ export function App() {
         </nav>
       </header>
       <main>
-        {ready && (
+        {ready && loadError && <p className="notice bad" role="alert">Your closet could not be loaded, so nothing can be changed. {loadError} Then reload this page.</p>}
+        {ready && !loadError && (
           <div className="view" key={tab}>
             {tab === 'closet' && <Closet onStyle={(id) => { setAnchorId(id); go('outfits') }} />}
             {tab === 'outfits' && <Outfits anchorId={anchorId} setAnchorId={setAnchorId} go={go} />}

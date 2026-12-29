@@ -4,3 +4,6 @@ dist
 .env.local
 .DS_Store
 *.log
+
+# Your clothes, tags, outfits and trips. Personal: never commit.
+/photos/
