@@ -6,6 +6,7 @@ Photograph your clothes, then get outfits, packing lists and shopping advice bas
 - **Outfits**: pick Work, Hangout, Date or Cold Weather for three combinations from your closet. Lock a piece to build around it, or shuffle for new ones.
 - **Saved & trips**: keep favorite outfits and pack from named lists.
 - **Weak spots**: see what your wardrobe lacks, what to buy, and how many outfits each purchase adds.
+- **Use in Gemini**: download your closet as a skill for the Gemini app, so its chat can answer using your clothes. Free, no API key.
 
 ## Setup
 
@@ -22,7 +23,7 @@ Open http://localhost:5180. No accounts, API keys or paid services are needed. S
 
 Everything lives in `photos/`: one image file per piece, plus `wardrobe.json` with tags, saved outfits and trips. The folder is gitignored, so it is **never on GitHub**. Back it up or copy it to move your closet to another computer. Removed photos are deleted from disk about a minute later.
 
-Nothing leaves your computer. The server listens on localhost only: add authentication before deploying it, because it serves your photos.
+Nothing leaves your computer unless you upload the Gemini export yourself. The server listens on localhost only: add authentication before deploying it, because it serves your photos.
 
 ## Development
 

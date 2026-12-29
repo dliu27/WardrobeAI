@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { MessageCircle, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { sampleCloset } from '../lib/samples.ts'
 import { CATEGORIES, COLORS, VIBES, WARMTHS, type Item, type Tags } from '../lib/types.ts'
 import { useWardrobe } from '../state.tsx'
 import { cap, Dialog, Dot, Empty, Picture, TagFields } from '../components/ui.tsx'
 import { Upload } from '../components/Upload.tsx'
+import { GeminiDialog } from '../components/Gemini.tsx'
 
 type Filters = { [K in 'category' | 'color' | 'vibe' | 'warmth']: string | null }
 const NONE: Filters = { category: null, color: null, vibe: null, warmth: null }
@@ -15,6 +16,7 @@ export function Closet({ onStyle }: { onStyle: (id: string) => void }) {
   const [query, setQuery] = useState('')
   const [files, setFiles] = useState<File[] | null>(null)
   const [editing, setEditing] = useState<Item | null>(null)
+  const [gemini, setGemini] = useState(false)
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
@@ -66,7 +68,7 @@ export function Closet({ onStyle }: { onStyle: (id: string) => void }) {
       <input ref={input} type="file" accept="image/*" multiple hidden aria-label="Clothing photos" onChange={(e) => { accept(e.target.files); e.target.value = '' }} />
       <div className="head">
         <div><h1>Your closet</h1>{items.length > 0 && <p>{items.length} piece{items.length === 1 ? '' : 's'}</p>}</div>
-        {items.length > 0 && uploadBtn}
+        {items.length > 0 && <div className="row"><button className="btn ghost" onClick={() => setGemini(true)}><MessageCircle size={18} /> Use in Gemini</button>{uploadBtn}</div>}
       </div>
 
       {items.length === 0 ? (
@@ -106,6 +108,7 @@ export function Closet({ onStyle }: { onStyle: (id: string) => void }) {
       )}
 
       {dragging && <div className="dropzone">Drop photos to add them</div>}
+      {gemini && <GeminiDialog onClose={() => setGemini(false)} />}
       {files && <Upload files={files} onClose={() => setFiles(null)} />}
       {editing?.id === '__clear' ? <ClearSamples samples={samples} onClose={() => setEditing(null)} />
         : editing && <EditItem item={editing} onClose={() => setEditing(null)} />}
